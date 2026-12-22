@@ -211,15 +211,19 @@ Frame generation (on by default, macOS 26) doubles the frames shown in every mod
 
 ## Known issues and fixes
 
-### Game exits after a long stall (#535)
-
-**Applies to:** Apple family 9 (reported on M4 Pro only). The workaround has not been verified in play on this chip.
-
-If the crash shows a write to address zero with caller `+0x2215c35` on the supported build, the hang watchdog detected a stale heartbeat. Try **Performance → Hang watchdog → Disabled** for the next launch (`WINMAC_NO_HANG_WATCHDOG=1`). This lets the game wait through a temporary stall. It also disables the frame timeout, so a permanent hang may require a force quit. Return to the default after testing. This setting does not shorten GPU stalls.
-
 Each entry says which Macs it applies to, by chip and Apple GPU family: M1 is family 7, M2 is family 8, M3 and M4 are family 9, M5 is family 10. `sysctl -n machdep.cpu.brand_string` prints your chip. A fix marked for another family may only cost you frame rate.
 
 **If an AI agent is setting WinMac up for you:** it must read this section, find your chip, and tell you which entries apply to your Mac before the first start.
+
+### Testing long Metal 4 presentation stalls (#535)
+
+**Applies to:** Apple family 9, queue ordering tested on M4 Pro only.
+
+To test whether a later render signal releases a display wait too early, set
+`WINMAC_METAL4_DISPLAY_EVENT=1` before launching. This uses one additional shared
+event and may increase waiting when display work falls behind. The log reports
+observed overtakes. Leave the watchdog enabled. Remove the switch to restore
+the shared timeline. The connection to gameplay stalls is under investigation.
 
 ### Coloured speckles on water, and fringes on edges in dark scenes
 
