@@ -1185,6 +1185,9 @@ impl Metal {
                     tracing::info!(
                         frame,
                         ms = format_args!("{:.0}", took as f64 / 1e6),
+                        present_ms = format_args!("{:.2}", args.cpu_ns as f64 / 1e6),
+                        drawable_wait_ms = format_args!("{:.2}", args.waited_ns as f64 / 1e6),
+                        pipes_left = args.pipes_left,
                         guard_wait_ms = format_args!("{:.0}", ms(0)),
                         submit_ms = format_args!("{:.0}", ms(1)),
                         gpu_ms = format_args!("{:.0}", ms(2)),
