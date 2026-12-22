@@ -9,6 +9,8 @@
 
 pub(crate) mod bridge;
 pub(crate) mod format;
+#[cfg(any(windows, test))]
+mod freeze;
 #[cfg(windows)]
 pub(crate) mod governor;
 #[cfg(windows)]
@@ -944,35 +946,22 @@ pub(crate) fn watch_hitches(dump: fn()) {
     }
     let _ = std::thread::Builder::new().name("winmac hitch watch".into()).spawn(move || {
         let (mut dumped, mut seen) = (0u32, 0u64);
-        // A title that stops for good (with `WINMAC_METAL_HITCH_MS` alone):
-        // the stacks once when no frame has come for `FROZEN_S` seconds and
-        // once more `FROZEN_S` later, to tell threads that wait for each
-        // other from ones that are slow; at most `FREEZES` such stops a run.
-        const FROZEN_S: u64 = 5;
-        const FREEZES: u32 = 2;
-        let (mut freezes, mut frozen_at, mut frozen_dumps) = (0u32, 0u64, 0u64);
+        let mut freezes = freeze::FreezeWatch::default();
         loop {
             std::thread::sleep(Duration::from_millis(10));
             let last = LAST_PRESENT_NS.load(Ordering::Relaxed);
             let usual = FRAME_NS.load(Ordering::Relaxed);
-            if last == 0 || usual == 0 || usual > 83_000_000 {
-                continue;
-            }
             let overdue = (epoch().elapsed().as_nanos() as u64).saturating_sub(last);
-            if frozen_at != last {
-                (frozen_at, frozen_dumps) = (last, 0);
-            }
-            if freezes < FREEZES && frozen_dumps < 2 && overdue >= (frozen_dumps + 1) * FROZEN_S * 1_000_000_000 {
-                frozen_dumps += 1;
-                if frozen_dumps == 2 {
-                    freezes += 1;
-                }
+            if let Some(frozen_dumps) = freezes.due(last, usual, overdue) {
                 eprintln!(
                     "WinMac: no frame for {} s, dump {frozen_dumps} of 2 (WINMAC_METAL_HITCH_MS); every thread's stack follows",
                     overdue / 1_000_000_000
                 );
                 dump();
                 eprintln!("WinMac: frozen, dump {frozen_dumps}: stacks done");
+            }
+            if last == 0 || usual == 0 || usual > 83_000_000 {
+                continue;
             }
             if dumped < most && last != seen && overdue >= limit * 1_000_000 {
                 seen = last;

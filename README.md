@@ -215,6 +215,20 @@ Each entry says which Macs it applies to, by chip and Apple GPU family: M1 is fa
 
 **If an AI agent is setting WinMac up for you:** it must read this section, find your chip, and tell you which entries apply to your Mac before the first start.
 
+### Testing a freeze followed by a watchdog exit (#535)
+
+**Applies to:** native ARM64 Wine with msync, tested offline on Apple family 9 (M4 Pro) only.
+
+After rebuilding native ARM64 Wine, `WINMAC_MSYNC_RECHECK=1` makes infinite single-object
+waits check their shared state every 250 ms. This can recover a missed wake if the object
+became ready. It cannot recover a signal that was never sent. It adds up to four periodic
+wakeups per second per blocked thread. Remove the switch for the original behavior.
+Leave the watchdog enabled. The cause of the missing progress remains under investigation.
+
+With `WINMAC_METAL_HITCH_MS` enabled on any Apple family, a second freeze can now produce
+stack dumps even when the first freeze lowered the measured frame rate below 12 fps.
+The observer captures at most two freezes per run, at five and ten seconds each.
+
 ### Testing long Metal 4 presentation stalls (#535)
 
 **Applies to:** Apple family 9, queue ordering tested on M4 Pro only.
