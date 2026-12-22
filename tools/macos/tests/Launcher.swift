@@ -361,6 +361,14 @@ struct LauncherTests {
     }
 
     static func main() throws {
+        let watchdog = "WINMAC_NO_HANG_WATCHDOG"
+        let option = memoryOptions.first { $0.id == watchdog }!
+        var launch = Settings()
+        precondition(launch.environment[watchdog] == nil)
+        for (value, label) in option.choices {
+            launch.values[watchdog] = value
+            precondition(launch.environment[watchdog] == (label == "Disabled" ? "1" : "0"))
+        }
         precondition(Settings.validCustomKey("WINMAC_OVERRIDE_2"))
         precondition(!Settings.validCustomKey("WINMAC_BAD; echo"))
         precondition(!Settings.validCustomKey("PATH"))
