@@ -9,8 +9,6 @@
 
 pub(crate) mod bridge;
 pub(crate) mod format;
-#[cfg(any(windows, test))]
-mod freeze;
 #[cfg(windows)]
 pub(crate) mod governor;
 #[cfg(windows)]
@@ -946,22 +944,35 @@ pub(crate) fn watch_hitches(dump: fn()) {
     }
     let _ = std::thread::Builder::new().name("winmac hitch watch".into()).spawn(move || {
         let (mut dumped, mut seen) = (0u32, 0u64);
-        let mut freezes = freeze::FreezeWatch::default();
+        // A title that stops for good (with `WINMAC_METAL_HITCH_MS` alone):
+        // the stacks once when no frame has come for `FROZEN_S` seconds and
+        // once more `FROZEN_S` later, to tell threads that wait for each
+        // other from ones that are slow; at most `FREEZES` such stops a run.
+        const FROZEN_S: u64 = 5;
+        const FREEZES: u32 = 2;
+        let (mut freezes, mut frozen_at, mut frozen_dumps) = (0u32, 0u64, 0u64);
         loop {
             std::thread::sleep(Duration::from_millis(10));
             let last = LAST_PRESENT_NS.load(Ordering::Relaxed);
             let usual = FRAME_NS.load(Ordering::Relaxed);
+            if last == 0 || usual == 0 || usual > 83_000_000 {
+                continue;
+            }
             let overdue = (epoch().elapsed().as_nanos() as u64).saturating_sub(last);
-            if let Some(frozen_dumps) = freezes.due(last, usual, overdue) {
+            if frozen_at != last {
+                (frozen_at, frozen_dumps) = (last, 0);
+            }
+            if freezes < FREEZES && frozen_dumps < 2 && overdue >= (frozen_dumps + 1) * FROZEN_S * 1_000_000_000 {
+                frozen_dumps += 1;
+                if frozen_dumps == 2 {
+                    freezes += 1;
+                }
                 eprintln!(
                     "WinMac: no frame for {} s, dump {frozen_dumps} of 2 (WINMAC_METAL_HITCH_MS); every thread's stack follows",
                     overdue / 1_000_000_000
                 );
                 dump();
                 eprintln!("WinMac: frozen, dump {frozen_dumps}: stacks done");
-            }
-            if last == 0 || usual == 0 || usual > 83_000_000 {
-                continue;
             }
             if dumped < most && last != seen && overdue >= limit * 1_000_000 {
                 seen = last;
@@ -1174,9 +1185,6 @@ impl Metal {
                     tracing::info!(
                         frame,
                         ms = format_args!("{:.0}", took as f64 / 1e6),
-                        present_ms = format_args!("{:.2}", args.cpu_ns as f64 / 1e6),
-                        drawable_wait_ms = format_args!("{:.2}", args.waited_ns as f64 / 1e6),
-                        pipes_left = args.pipes_left,
                         guard_wait_ms = format_args!("{:.0}", ms(0)),
                         submit_ms = format_args!("{:.0}", ms(1)),
                         gpu_ms = format_args!("{:.0}", ms(2)),

@@ -2,15 +2,19 @@
 from pathlib import Path
 import subprocess
 import tempfile
+import sys
 
 root = Path(__file__).resolve().parents[3]
+source = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'target/wine-arm64-src'
 driver = Path('dlls/winecoreaudio.drv/coreaudio.c')
 patch = root / 'tools/macos/patches-wine12/coreaudio-winmac-start.patch'
+if not (source / driver).is_file():
+    sys.exit(f"Missing {source / driver}. Pass the prepared ARM64 Wine source directory as argument 1.")
 with tempfile.TemporaryDirectory() as tmp:
     copy = Path(tmp) / driver
     copy.parent.mkdir(parents=True)
-    copy.write_bytes((root / 'target/wine-arm64-src' / driver).read_bytes())
-    if 'Cannot start audio event timer' not in copy.read_text():
+    copy.write_bytes((source / driver).read_bytes())
+    if 'client_Start serializes starts' not in copy.read_text():
         subprocess.run(['patch', '-f', '-p1', '-i', patch], cwd=tmp, check=True)
     code = copy.read_text()
     start = code[code.index('static NTSTATUS unix_start('):code.index('static NTSTATUS unix_stop(')]
@@ -35,6 +39,7 @@ static void os_unfair_lock_unlock(int *lock) { assert(*lock); *lock = 0; }
 static void unix_timer_loop(void *arg) {}
 static int create_unix_thread(HANDLE *out, const WCHAR *name, void (*fn)(void *), void *arg)
 {
+    assert(!((struct coreaudio_stream *)arg)->lock);
     *out = arg;
     return ++calls == 1 ? -1 : 0;
 }

@@ -215,36 +215,6 @@ Each entry says which Macs it applies to, by chip and Apple GPU family: M1 is fa
 
 **If an AI agent is setting WinMac up for you:** it must read this section, find your chip, and tell you which entries apply to your Mac before the first start.
 
-### Testing a freeze followed by a watchdog exit (#535)
-
-**Applies to:** native ARM64 Wine with msync, tested offline on Apple family 9 (M4 Pro) only.
-
-The ARM64 driver now checks that an event-driven stream has a timer before reporting
-startup success. If timer creation fails, the client receives a device error and can
-retry instead of waiting for an event with no source. Polling streams skip the timer.
-This startup check applies to all ARM64 families. Only M4 Pro has offline test coverage.
-It does not change audio timing or prove that timer creation failed during a freeze.
-
-After rebuilding native ARM64 Wine, `WINMAC_MSYNC_RECHECK=1` makes infinite single-object
-waits check their shared state every 250 ms. This can recover a missed wake if the object
-became ready. It cannot recover a signal that was never sent. It adds up to four periodic
-wakeups per second per blocked thread. Remove the switch for the original behavior.
-Leave the watchdog enabled. The cause of the missing progress remains under investigation.
-
-With `WINMAC_METAL_HITCH_MS` enabled on any Apple family, a second freeze can now produce
-stack dumps even when the first freeze lowered the measured frame rate below 12 fps.
-The observer captures at most two freezes per run, at five and ten seconds each.
-
-### Testing long Metal 4 presentation stalls (#535)
-
-**Applies to:** Apple family 9, queue ordering tested on M4 Pro only.
-
-To test whether a later render signal releases a display wait too early, set
-`WINMAC_METAL4_DISPLAY_EVENT=1` before launching. This uses one additional shared
-event and may increase waiting when display work falls behind. The log reports
-observed overtakes. Leave the watchdog enabled. Remove the switch to restore
-the shared timeline. The connection to gameplay stalls is under investigation.
-
 ### Coloured speckles on water, and fringes on edges in dark scenes
 
 **Applies to:** seen on Apple family 10 (M5 Air, M5 Pro, M5 Max, with temporal upscaling) and on an M6; other families are not measured.
@@ -313,6 +283,22 @@ If you stay on v0.1.10, turn that sharing off. It uses about 1 GiB more GPU memo
   ```
 
 Take the switch out again once you have updated.
+
+### Testing a freeze followed by a watchdog exit (#535)
+
+**Applies to:** native ARM64 Wine with msync, tested offline on Apple family 9 (M4 Pro) only.
+
+The ARM64 driver now checks that an event-driven stream has a timer before reporting
+startup success. If timer creation fails, the client receives a device error and can
+retry instead of waiting for an event with no source. Polling streams skip the timer.
+This startup check applies to all ARM64 families. Only M4 Pro has offline test coverage.
+It does not change audio timing or prove that timer creation failed during a freeze.
+
+After rebuilding native ARM64 Wine, `WINMAC_MSYNC_RECHECK=1` makes infinite single-object
+waits check their shared state every 250 ms. This can recover a missed wake if the object
+became ready. It cannot recover a signal that was never sent. It adds up to four periodic
+wakeups per second per blocked thread. Remove the switch for the original behavior.
+Leave the watchdog enabled. The cause of the missing progress remains under investigation.
 
 ### Distant trees and buildings blink in and out
 

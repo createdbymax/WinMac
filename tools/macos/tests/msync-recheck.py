@@ -8,6 +8,8 @@ root = Path(__file__).resolve().parents[3]
 source = Path(sys.argv[1]) if len(sys.argv) > 1 else root / 'target/wine-arm64-src'
 path = Path('dlls/ntdll/unix/msync.c')
 patch = root / 'tools/macos/patches-wine12/wine-msync2-recheck.patch'
+if not (source / path).is_file():
+    sys.exit(f"Missing {source / path}. Pass the prepared ARM64 Wine source directory as argument 1.")
 with tempfile.TemporaryDirectory() as tmp:
     copy = Path(tmp) / path
     copy.parent.mkdir(parents=True)
