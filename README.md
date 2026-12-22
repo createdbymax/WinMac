@@ -221,10 +221,8 @@ Each entry says which Macs it applies to, by chip and Apple GPU family: M1 is fa
 
 With the rebuilt audio driver, `WINMAC_AUDIO_SHARED_CLOCK=1` keeps shared playback
 from changing the hardware buffer size when the client and device sample rates
-differ. It also skips missed timer deadlines and waits for space for a whole
-period before waking the mixer. A full buffer can delay a wake by up to three
-timer periods before normal error handling resumes.
-Leave it unset for the original behavior. Playback and impact on frame times
+differ. This leaves the timer and cushion unchanged, so an overloaded device
+can still underrun. Leave it unset for the original behavior. Playback and impact on frame times
 still need in-game verification.
 
 ### Coloured speckles on water, and fringes on edges in dark scenes

@@ -1,4 +1,4 @@
-"""Compile the patched timing decisions with a simulated audio device, without opening it."""
+"""Compile the patched timing decisions with a simulated audio device, without Wine sources or hardware."""
 from pathlib import Path
 import subprocess
 import tempfile
@@ -58,16 +58,6 @@ int main(void)
     reopen(48000, eCapture, AUDCLNT_SHAREMODE_SHARED);
     reopen(48000, eRender, AUDCLNT_SHAREMODE_EXCLUSIVE);
     assert(writes == 2);
-    assert(winmac_period_fits(2880,2400,480));
-    assert(!winmac_period_fits(2880,2401,480));
-    assert(!winmac_period_fits(2880,3000,480));
-    unsigned missed = 0;
-    for (int i=0; i<3; i++) assert(!winmac_should_wake(FALSE, &missed));
-    assert(winmac_should_wake(FALSE, &missed) && !missed);
-    assert(!winmac_should_wake(FALSE, &missed));
-    assert(winmac_should_wake(TRUE, &missed) && !missed);
-    assert(winmac_timer_target(100000,100010,100000)==100000);
-    assert(winmac_timer_target(100000,260790000,100000)==260790000);
 }
 """
 with tempfile.TemporaryDirectory() as tmp:
